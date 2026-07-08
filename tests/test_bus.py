@@ -51,3 +51,16 @@ def test_tenant_filter_scopes() -> None:
     pub.publish(Context(tenant_id="acme"), "x.y", {}, topic="leartech.events")
     pub.publish(Context(tenant_id="other"), "x.y", {}, topic="leartech.events")
     assert len(got) == 1 and got[0].tenant_id == "acme"
+
+
+def test_parse_sentinel_url() -> None:
+    from leartech_common.bus.transport import is_sentinel_url, parse_sentinel_url
+    url = "redis+sentinel://a.svc:26379,b.svc:26379/mymaster"
+    assert is_sentinel_url(url)
+    assert not is_sentinel_url("redis://a:6379/0")
+    hosts, master = parse_sentinel_url(url)
+    assert hosts == [("a.svc", 26379), ("b.svc", 26379)]
+    assert master == "mymaster"
+    # defaults: no port -> 26379, no master -> mymaster
+    hosts2, master2 = parse_sentinel_url("redis+sentinel://only.svc/")
+    assert hosts2 == [("only.svc", 26379)] and master2 == "mymaster"
